@@ -1,0 +1,23 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -7,6 +7,20 @@
+   set(DEV_MODULE Development.Module)
+ endif()
+
++# Cross-compiling (e.g. ppc64le from x86_64) can't execute the target
++# interpreter for Development.Module, missing the free-threaded ("t" ABI)
++# headers/SOABI. Hint them from the interpreter conda-build already uses.
++if(CMAKE_CROSSCOMPILING AND DEFINED ENV{PYTHON})
++  execute_process(
++    COMMAND "$ENV{PYTHON}" -c "import sysconfig; print(sysconfig.get_path('include'))"
++    OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE _mapbox_earcut_cross_python_include_dir)
++  execute_process(
++    COMMAND "$ENV{PYTHON}" -c "import sysconfig; print(sysconfig.get_config_var('SOABI'))"
++    OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE _mapbox_earcut_cross_python_soabi)
++  set(Python_INCLUDE_DIR "${_mapbox_earcut_cross_python_include_dir}" CACHE PATH "")
++  set(Python_SOABI "${_mapbox_earcut_cross_python_soabi}" CACHE STRING "")
++endif()
++
+ find_package(Python COMPONENTS Interpreter ${DEV_MODULE} REQUIRED)
+ execute_process(
+   COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
